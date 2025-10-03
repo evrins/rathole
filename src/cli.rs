@@ -1,7 +1,8 @@
-use clap::{AppSettings, ArgGroup, Parser};
+use clap::{ArgGroup, Parser};
 use lazy_static::lazy_static;
+use std::ffi::OsString;
 
-#[derive(clap::ArgEnum, Clone, Debug, Copy)]
+#[derive(clap::ValueEnum, Clone, Debug, Copy)]
 pub enum KeypairType {
     X25519,
     X448,
@@ -37,7 +38,6 @@ cargo Features:      {}
     about,
     version(*VERSION),
     long_version(LONG_VERSION.as_str()),
-    setting(AppSettings::DeriveDisplayOrder)
 )]
 #[clap(group(
             ArgGroup::new("cmds")
@@ -49,7 +49,7 @@ pub struct Cli {
     ///
     /// Running as a client or a server is automatically determined
     /// according to the configuration file.
-    #[clap(parse(from_os_str), name = "CONFIG")]
+    #[clap(value_parser = clap::value_parser!(OsString), name = "CONFIG")]
     pub config_path: Option<std::path::PathBuf>,
 
     /// Run as a server
@@ -63,6 +63,6 @@ pub struct Cli {
     /// Generate a keypair for the use of the noise protocol
     ///
     /// The DH function to use is x25519
-    #[clap(long, arg_enum, value_name = "CURVE")]
+    #[clap(long, value_enum, value_name = "CURVE")]
     pub genkey: Option<Option<KeypairType>>,
 }

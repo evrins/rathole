@@ -4,6 +4,7 @@ use super::{AddrMaybeCached, SocketOpts, TcpTransport, Transport};
 use crate::config::{NoiseConfig, TransportConfig};
 use anyhow::{anyhow, Context, Result};
 use async_trait::async_trait;
+use base64::prelude::*;
 use snowstorm::{Builder, NoiseParams, NoiseStream};
 use tokio::net::{TcpListener, TcpStream, ToSocketAddrs};
 
@@ -22,7 +23,7 @@ impl std::fmt::Debug for NoiseTransport {
 }
 
 impl NoiseTransport {
-    fn builder(&self) -> Builder {
+    fn builder(&self) -> Builder<'_> {
         let builder = Builder::new(self.params.clone()).local_private_key(&self.local_private_key);
         match &self.remote_public_key {
             Some(x) => builder.remote_public_key(x),
@@ -48,13 +49,13 @@ impl Transport for NoiseTransport {
 
         let remote_public_key = match &config.remote_public_key {
             Some(x) => {
-                Some(base64::decode(x).with_context(|| "Failed to decode remote_public_key")?)
+                Some(BASE64_STANDARD.decode(x).with_context(|| "Failed to decode remote_public_key")?)
             }
             None => None,
         };
 
         let local_private_key = match &config.local_private_key {
-            Some(x) => base64::decode(x.as_bytes())
+            Some(x) => BASE64_STANDARD.decode(x.as_bytes())
                 .with_context(|| "Failed to decode local_private_key")?,
             None => builder.generate_keypair()?.private,
         };
